@@ -1,0 +1,446 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\emergencystretch=2em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Complete Classification of $3$-Permutation Numerical Semigroups:\\Unconditional Proof of Ugolini's Conjecture}
+\author{Lluis Eriksson}
+\date{December 20, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A numerical semigroup $G = \{0 = g_0 < g_1 < g_2 < \cdots\} \subseteq \mathbb{N}$ is a \emph{$3$-permutation numerical semigroup} if $G = \langle g_1, g_2, g_3 \rangle$ and every consecutive triple $(g_{3k+1}, g_{3k+2}, g_{3k+3})$ ($k \ge 0$) represents all three residue classes modulo $3$. In 2016, Simone Ugolini constructed $16$ infinite families $H_{1,k}$ through $H_{16,k}$ of $3$-permutation numerical semigroups and conjectured that every $3$-permutation numerical semigroup of multiplicity $g_1 \ge 12$ belongs to one of these $16$ families. We prove this conjecture unconditionally for all $g_1 \ge 12$, and give the complete classification for all $g_1 \le 11$.
+
+Our proof separates cleanly into analytical arguments, exact finite certificates, formal Lean~4.36.0 theorems, numerical diagnostics, and one external sufficiency citation. Analytically, we establish the strict normalization $g_3 < 2g_1$ for all $g_1 \ge 3$, exploit a $\mathbb{Z}/3\mathbb{Z}$ negation symmetry to reduce six residue classes to three, prove exact line parameterizations and congruence conditions (including pairwise injectivity of the eight surviving lines for $g_1 \ge 12$), eliminate the two exceptional lines $3b=4a$ and $3c=4a$ for all parameters via a self-contained gluing and symmetry parity trap, prove exact block-membership predicates and cumulative block-count formulas on the remaining eight lines, and analyze all $26$ infinite subcases excluding $r \ge 4$ via uniform outer-block containing intervals and the six exact witness-offset patterns. Finitely, exact integer and rational arithmetic in \texttt{certs/ugolini\_cert.json} and \texttt{verify/verify\_zero\_float.py} certifies a binary-split partition of $\Delta$ into $44$ convex polygons ($8+8+28$), all $135$ tie-line dispositions ($71$ empty intersections with $\Delta$, $43$ residue conflicts, $11$ killed by $1$D splitting, $10$ surviving lines), all $73$ candidate $0$-dimensional points, $10$ single-$k$ rational subintervals covering the six residual small-$k$ values for all $r \ge 4$, the complete enumeration of all $22$ examples with $g_1 \le 11$ ($\mathbb{N} = \langle 1,2,3\rangle$, $\langle 2,3\rangle = \langle 2,3,4\rangle$, and $20$ minimally $3$-generated examples with $3 \le g_1 \le 11$, among which $\langle 11, 13, 21 \rangle$ is the unique example outside all $16$ families for $k \ge 0$), and $1{,}456$ concrete subcase checks. In pure-\texttt{Init} Lean~4.36.0 (\texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\_decide}, axioms inside $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$), $111$ kernel-checked theorems formally verify the $44$ Stage~1 leaf certificates, the $10$ Stage~3 subintervals, the $3$ gluing divisibility and parity lemmas, the $26$ position-polynomial divisibility identities, the $26$ modular collision identities, and the permutation property and exact conductor $c=63$ of $\langle 11, 13, 21 \rangle$; the Stage~2 partition, the $73$ candidate points, global polygon coverage, the analytical block/ordering inequalities, and the small enumeration are not formalized in Lean. An independent $55$-digit \texttt{mpmath} computation serves solely as a high-precision numerical diagnostic cross-check (not a proof of coverage). Sufficiency of $H_{1,k}$ through $H_{16,k}$ cites Ugolini (2016) and is additionally spot-checked on the first four members of each family via exact Ap\'ery computation.
+\end{abstract}
+
+\section{Introduction and Main Result}
+
+Let $\mathbb{N} = \{0, 1, 2, \dots\}$. A \emph{numerical semigroup} is a co-finite additive submonoid $G$ of $(\mathbb{N}, +, 0)$. Writing its elements in strictly increasing order as $G = \{0 = g_0 < g_1 < g_2 < \cdots\}$, its \emph{multiplicity} is $g_1$, its \emph{Frobenius number} is $F(G) = \max(\mathbb{N} \setminus G)$ (with $F(\mathbb{N}) = -1$), its \emph{conductor} is $c(G) = F(G) + 1$, its \emph{genus} is $\mathrm{gen}(G) = |\mathbb{N} \setminus G|$, and $n(G) = |G \cap [0, c(G))| = c(G) - \mathrm{gen}(G)$ counts the elements below the conductor.
+
+\begin{definition}[Ugolini~\cite{ugolini2016}]
+For an integer $n \ge 1$, a numerical semigroup $G = \{0 = g_0 < g_1 < g_2 < \cdots\}$ is an \emph{$n$-permutation numerical semigroup} if $G = \langle g_1, \dots, g_n \rangle$ and for every integer $k \ge 0$ the $n$-tuple $(g_{kn+1}, g_{kn+2}, \dots, g_{kn+n})$ contains exactly one representative of each residue class in $\mathbb{Z}/n\mathbb{Z}$.
+\end{definition}
+
+Ugolini~\cite{ugolini2016} proved that there are only three $2$-permutation numerical semigroups, constructed $16$ infinite families $H_{1,k}$ through $H_{16,k}$ of $3$-permutation numerical semigroups (reproduced in Table~\ref{tab:families}), and conjectured that every $3$-permutation numerical semigroup of multiplicity at least $12$ belongs to one of these families.
+
+\begin{theorem}[Main Theorem: Resolution of Ugolini's Conjecture]\label{thm:main}
+Let $G = \{0 = g_0 < g_1 < g_2 < \cdots\}$ be a numerical semigroup, and write $a = g_1$, $b = g_2$, $c = g_3$.
+\begin{enumerate}
+\item If $a \ge 12$, then $G$ is a $3$-permutation numerical semigroup if and only if $(a, b, c)$ belongs to a unique one of the $16$ families $H_{1,k}$ through $H_{16,k}$ listed in Table~\ref{tab:families} (with the exact lower bounds on $k$ shown there).
+\item If $a \le 11$, there are precisely $22$ such $3$-permutation numerical semigroups: the two non-minimally-$3$-generated semigroups $\mathbb{N} = \langle 1, 2, 3 \rangle$ (matching the formula $H_{2,0}$) and $\langle 2, 3 \rangle = \langle 2, 3, 4 \rangle$ (matching $H_{7,0}$), together with precisely $20$ minimally $3$-generated examples with $3 \le a \le 11$ (listed in Table~\ref{tab:small}). Allowing extended indices $k \ge 0$ in the $16$ family formulas (specifically $H_{2,0}, H_{7,0}, H_{11,0}, H_{13,0}, H_{15,0}, H_{16,0}$, and $H_{5,1}$), $21$ of the $22$ arise as family members, and $\langle 11, 13, 21 \rangle$ is the unique $3$-permutation numerical semigroup outside all $16$ family formulas for all $k \ge 0$.
+\end{enumerate}
+\end{theorem}
+
+The necessity half of Theorem~\ref{thm:main} is proved unconditionally here (combining self-contained analytical proofs with exact rational certificates and targeted Lean~4.36.0 theorems; exact provenance is itemized in Section~7). The sufficiency half for $H_{1,k}$ through $H_{16,k}$ is proved in Ugolini~\cite[Lemmas~4.1 to~4.16]{ugolini2016}; we additionally verify the first four members of every family above the $a \ge 12$ threshold, and all $22$ small examples ($a \le 11$), by exact Ap\'ery computation.
+
+\section{Normalized Coordinates and Symmetry Reduction}
+
+Let $G = \{0 = g_0 < g_1 < g_2 < \cdots\}$ be a $3$-permutation numerical semigroup with $a = g_1$, $b = g_2$, $c = g_3$, so $G = \langle a, b, c \rangle$ and $\gcd(a, b, c) = 1$ (by co-finiteness).
+
+We first establish the strict normalization $c < 2a$ for all $a \ge 3$ (and classify $a \in \{1, 2\}$ directly). For $a = 1$, necessarily $G = \mathbb{N}$ and $(g_1, g_2, g_3) = (1, 2, 3)$, whose triples $(3k+1, 3k+2, 3k+3)$ are distinct modulo $3$. For $a = 2$, since $4 = 2a \in G$, either $b = 3$ (forcing $c = 4$ and $G = \langle 2, 3 \rangle$, whose triples $(3k+2, 3k+3, 3k+4)$ are distinct modulo $3$), or $b = 4$ (forcing $c \in \{5, 6\}$ since $6 \in G$). The case $(2, 4, 5)$ fails distinctness modulo $3$ (since $2 \equiv 5$), and $\langle 2, 4, 6 \rangle = 2\mathbb{N}$ is not co-finite.
+
+Now assume $a \ge 3$. Since $2a \in G$ and $a < b < c$ are the three smallest positive elements of $G$, we have $c \le 2a$.
+\begin{itemize}
+\item If $b = 2a$, then $2a < c < 3a$ (since $3a \in G$, and $c = 3a$ gives $G \subseteq a\mathbb{N}$, violating co-finiteness). Distinctness of $(a, 2a, c) \pmod 3$ forces $3 \nmid a$ and $3 \mid c$. Since $3a < a + c < 4a < 2c$ and $a + c < 2a + c$, the second triple is $(3a, a+c, 4a) \equiv (0, a, a) \pmod 3$, a contradiction.
+\item If $c = 2a$ (so $a < b < 2a$), distinctness of $(a, b, 2a) \pmod 3$ forces $3 \nmid a$ and $3 \mid b$. Then $a + b < \min(2b, 3a)$ and $\max(2b, 3a) < \min(a + 2b, 2a + b)$, so the second triple is $(a+b, \min(2b, 3a), \max(2b, 3a))$. Note $2b = 3a$ with $\gcd(a, b, 2a) = \gcd(a, b) = 1$ forces $(a, b) = (2, 3)$, contradicting $a \ge 3$. Hence $2b \neq 3a$, and both $2b$ and $3a$ are congruent to $0 \pmod 3$, a contradiction.
+\end{itemize}
+Thus $a < b < c < 2a$ for all $a \ge 3$ (and conversely, any generating triple with $g_1 \ge 3$ and $g_3 < 2g_1$ consists of the three unique positive elements below $2g_1$, all indecomposable). Define the positive integer gaps
+\[
+  d_1 := b - a, \qquad d_2 := c - b, \qquad d_3 := 2a - c.
+\]
+Then $d_1, d_2, d_3 \ge 1$ and $d_1 + d_2 + d_3 = a$.
+
+\begin{lemma}[Residue Structure and Symmetry]\label{lem:res}
+For any $3$-permutation numerical semigroup $G = \langle a, b, c \rangle$ with $a < b < c < 2a$:
+\begin{enumerate}
+\item There is a unique $\varepsilon \in \{1, 2\}$ such that $d_1 \equiv d_2 \equiv \varepsilon \pmod{3}$, and $d_3 \equiv a + \varepsilon \pmod{3}$.
+\item Every semigroup element of the form $ia + jb + lc$ ($i, j, l \in \mathbb{N}$, $m = i+j+l \ge 1$) equals $ma + sd_1 + ld_2$, where $s = j + l$ satisfies $0 \le l \le s \le m$. Its residue modulo $3$ is $m r_a + (s + l)\varepsilon \pmod{3}$, where $r_a = a \bmod 3$.
+\item Replacing $(r_a, \varepsilon)$ by $((-r_a) \bmod 3,\, 3 - \varepsilon)$ negates the residue of every form $f_{m,s,l}$ modulo $3$ and preserves all orderings and all equality/inequality conditions on triples. Hence necessity reduces to the three canonical pairs $(r_a, \varepsilon) \in \{(0, 1),\, (1, 2),\, (1, 1)\}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Since $\{a, b, c\} \equiv \{0, 1, 2\} \pmod{3}$, the differences $d_1 = b - a$, $d_2 = c - b$, and $d_1 + d_2 = c - a$ are all nonzero modulo $3$. Thus $d_1, d_2 \in \{1, 2\} \pmod{3}$ and $d_1 + d_2 \not\equiv 0 \pmod{3}$, which forces $d_1 \equiv d_2 \equiv \varepsilon \in \{1, 2\} \pmod{3}$. Then $d_3 = a - d_1 - d_2 \equiv a - 2\varepsilon \equiv a + \varepsilon \pmod{3}$, proving (1). Substituting $b = a + d_1$ and $c = a + d_1 + d_2$ yields $ia + jb + lc = (i+j+l)a + (j+l)d_1 + ld_2 = ma + sd_1 + ld_2$, and $j, l \ge 0$ with $j + l = s \le m$ gives $0 \le l \le s \le m$. Reducing modulo $3$ yields $m r_a + (s+l)\varepsilon \pmod{3}$, proving (2). For (3), the bijection $x \mapsto -x$ on $\mathbb{Z}/3\mathbb{Z}$ preserves whether a triple contains three distinct residue classes and maps $(m r_a + (s+l)\varepsilon) \bmod 3$ to $(m(-r_a) + (s+l)(-\varepsilon)) \bmod 3$. The six pairs in $\{0,1,2\} \times \{1,2\}$ pair up as $\{(0,1),(0,2)\}$, $\{(1,2),(2,1)\}$, and $\{(1,1),(2,2)\}$.
+\end{proof}
+
+Normalizing by $a > 0$, define $x := d_1 / a$ and $y := d_2 / a$. The point $(x, y)$ lies in the open $2$-simplex
+\[
+  \Delta := \{(x, y) \in \mathbb{R}^2 : x > 0,\; y > 0,\; x + y < 1\}.
+\]
+Each triple $(m, s, l)$ with $m \ge 1$ and $0 \le l \le s \le m$ defines the linear form $f_{m,s,l}(x, y) := m + sx + ly$ on $\Delta$, which equals $(ma + sd_1 + ld_2)/a$. Distinct triples $(m, s, l)$ define distinct affine functions on $\mathbb{R}^2$ because $\{1, x, y\}$ is linearly independent. Moreover, $f_{m,s,l}(x, y) \ge m$ everywhere on $\Delta$ (since $x, y > 0$ and $s, l \ge 0$).
+
+\section{Exact Hyperplane Reduction}
+
+\begin{theorem}[Hyperplane Reduction]\label{thm:hyperplane}
+Let $(a, b, c)$ be integers with $0 < a < b < c < 2a$, $\gcd(a, b, c) = 1$, and $\{a, b, c\} \equiv \{0, 1, 2\} \pmod{3}$. If $G = \langle a, b, c \rangle$ is a $3$-permutation numerical semigroup and $a \ge 12$, then $(a, b, c)$ satisfies one of the $10$ homogeneous linear equations listed in Table~\ref{tab:lines} (up to the $\mathbb{Z}/3\mathbb{Z}$ negation symmetry of Lemma~\ref{lem:res}(3)).
+\end{theorem}
+
+\begin{proof}
+We partition $\Delta$ for each of the three canonical classes $(r_a, \varepsilon) \in \{(0,1), (1,2), (1,1)\}$ using exact rational half-plane clipping over $\mathbb{Q}$ (stored in \texttt{certs/ugolini\_cert.json}).
+
+\emph{Stage 1 (2D open-simplex leaves).} For each canonical class, let $\mathcal{F}_6 = \{f_{m,s,l} : 1 \le m \le 6,\; 0 \le l \le s \le m\}$. We recursively split $\Delta$ along lines $h(x, y) = g(x, y) - f(x, y) = 0$ where two forms in $\mathcal{F}_6$ change relative order across the current polygon $P$. Each split line is normalized to a primitive integer triple and recorded in a finite set $\mathcal{L}$. A leaf polygon $P$ is \emph{certified dead at triple index $k_{\mathrm{bad}}$} if there is a list $\pi = (f_0, f_1, \dots, f_{3k_{\mathrm{bad}}+2})$ of $3k_{\mathrm{bad}}+3$ distinct forms in $\mathcal{F}_6$ such that:
+\begin{enumerate}
+\item $\max_{f \in \pi,\, v \in V(P)} f(v) < 7$, where $V(P)$ is the vertex set of $P$ (so every form with $m \ge 7$ satisfies $f_{m,s,l}(x, y) \ge 7 > \max_{f \in \pi} f(x, y)$ strictly everywhere on $P$);
+\item for every cross-triple pair $0 \le i_1 < i_2 \le 3k_{\mathrm{bad}}+2$ with $\lfloor i_1/3 \rfloor < \lfloor i_2/3 \rfloor$ and every vertex $v \in V(P)$, we have $f_{i_1}(v) \le f_{i_2}(v)$;
+\item for every form $g \in \mathcal{F}_6 \setminus \pi$ with $\min_{v \in V(P)} g(v) < 7$, every $f \in \pi$, and every vertex $v \in V(P)$, we have $f(v) \le g(v)$;
+\item every same-triple tie line $f_{i_1} = f_{i_2}$ ($\lfloor i_1/3 \rfloor = \lfloor i_2/3 \rfloor$) and every boundary-touching exterior tie line $g = f$ satisfying $\min_{v \in V(P)} (g-f)(v) \le 0 \le \max_{v \in V(P)} (g-f)(v)$ is included in $\mathcal{L}$;
+\item among the three forms $(f_{3k_{\mathrm{bad}}}, f_{3k_{\mathrm{bad}}+1}, f_{3k_{\mathrm{bad}}+2})$, at least two have the same residue modulo $3$ under $(r_a, \varepsilon)$.
+\end{enumerate}
+Because affine functions attain their extrema at the vertices of a convex polygon, conditions (1) through (3) guarantee that for every point $(x, y) \in \Delta \cap P \setminus \bigcup_{L \in \mathcal{L}} L$, the values $\{f(x, y) : f \in \pi\}$ are strictly the $3k_{\mathrm{bad}}+3$ smallest distinct values among all $f_{m,s,l}(x, y)$, and the block boundaries strictly separate every triple. Thus condition (5) gives a guaranteed residue collision in the $(k_{\mathrm{bad}}+1)$-st triple $(g_{3k_{\mathrm{bad}}+1}, g_{3k_{\mathrm{bad}}+2}, g_{3k_{\mathrm{bad}}+3})$. Moreover, each binary split of a convex polygon $P$ along a line $h(x, y) = 0$ produces the two convex subpolygons $P \cap \{h \ge 0\}$ and $P \cap \{h \le 0\}$ whose union equals $P$; by induction on the splitting tree stored in \texttt{certs/ugolini\_cert.json}, the union of all leaf polygons covers $\Delta$ exactly (so every point of $\Delta$ lies either in a certified dead leaf outside $\bigcup \mathcal{L}$ or on a line $L \in \mathcal{L}$).
+
+Exact counts across the three canonical classes are:
+\begin{itemize}
+\item $(r_a, \varepsilon) = (0, 1)$: $8$ dead leaves, $\max k_{\mathrm{bad}} = 6$, $|\mathcal{L}| = 33$ tie lines.
+\item $(r_a, \varepsilon) = (1, 2)$: $8$ dead leaves, $\max k_{\mathrm{bad}} = 6$, $|\mathcal{L}| = 34$ tie lines.
+\item $(r_a, \varepsilon) = (1, 1)$: $28$ dead leaves, $\max k_{\mathrm{bad}} = 12$, $|\mathcal{L}| = 68$ tie lines.
+\end{itemize}
+In total, $44$ convex polygon leaves partition $\Delta \setminus \bigcup \mathcal{L}$. (As a separate high-precision numerical diagnostic only, not a proof of coverage or nonoverlap, the sum of their areas equals $1/2$ to $55$ decimal digits, with maximum discrepancy $5.10 \times 10^{-57}$.)
+
+For concreteness, leaf~$0$ of $(r_a, \varepsilon) = (0, 1)$ is the quadrilateral with vertices $(1/2, 1/2)$, $(1/4, 1/4)$, $(1/2, 0)$, and $(1, 0)$ (scaled by $D = 4$ to $(2,2),(1,1),(2,0),(4,0)$) and ordered prefix ($k_{\mathrm{bad}} = 2$)
+\[
+  \pi = \bigl((1,0,0),\,(1,1,0),\,(1,1,1),\,(2,0,0),\,(2,1,0),\,(2,1,1),\,(3,0,0),\,(2,2,0),\,(2,2,1)\bigr).
+\]
+Its maximum value on the four vertices is strictly less than $7$, every cross-triple and exterior inequality holds at all four vertices, and the third triple $((3,0,0),(2,2,0),(2,2,1))$ has residues $(0, 2, 0) \pmod 3$, giving a duplicate residue $0$.
+
+\emph{Stage 2 (1D tie lines and 0D intersections).} For each tie line $L \in \mathcal{L}$ ($33 + 34 + 68 = 135$ lines), we first test exact intersection with the open simplex $\Delta$; lines with $L \cap \Delta = \emptyset$ (such as the first-triple equalities $x=0$, $y=0$, and $x+y=0$) are discarded immediately ($19 + 19 + 33 = 71$ lines). Each remaining line intersects $\Delta$ in a nonempty open interval $(t_{\mathrm{lo}}, t_{\mathrm{hi}})$, which we parameterize exactly over $\mathbb{Q}$ and on which we restrict $\mathcal{F}_7 = \{f_{m,s,l} : 1 \le m \le 7,\; 0 \le l \le s \le m\}$. Identical restricted affine forms are merged; if two merged forms have distinct residues modulo $3$, then $L$ contains no integer point with residue class $(r_a, \varepsilon)$ and is eliminated immediately ($9 + 10 + 24 = 43$ lines). Otherwise, recursive exact $1$-dimensional interval splitting certifies every subinterval dead (with $\max f < 8$, cross-triple order, exterior domination over all of $\mathcal{F}_7$, and a mod-$3$ collision), eliminating $2 + 3 + 6 = 11$ lines and leaving precisely the $10$ surviving lines listed in Table~\ref{tab:lines} ($3$ for $(0,1)$, $2$ for $(1,2)$, and $5$ for $(1,1)$; $71 + 43 + 11 + 10 = 135$). All tie points generated during Stage~2 yield $16 + 12 + 45 = 73$ candidate $0$-dimensional rational points. Checking each reduced primitive integer triple $(a_0, b_0, c_0)$ over its first $40$ triples eliminates all points except those with $a_0 \le 11$ (the largest surviving coprime triple is $(11, 13, 21)$). Since $\gcd(a, b, c) = 1$ and $a \ge 12$, no $0$-dimensional point survives. Complete machine-checkable specifications of all $44$ leaves, the binary splitting trees, all $135$ tie-line dispositions, and all $73$ candidate points are stored in the companion MIT-licensed artifact \texttt{certs/ugolini\_cert.json} and independently re-verified using exact \texttt{int}/\texttt{Fraction} arithmetic by \texttt{verify/verify\_zero\_float.py}. All $44$ Stage~1 leaf certificates are additionally formally verified in \texttt{lean/Ugolini3Perm.lean}.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{The $10$ surviving rational lines from Theorem~\ref{thm:hyperplane}. On every line, $\gcd(a,b,c) = \gcd(p,r)$ (or $\gcd(t,r)$ for $L_{0,1}, L_{0,2}$).}\label{tab:lines}
+\small
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+Line & $(r_a,\varepsilon)$ & Equation & $(a, b, c)$ & Domain & Mod-$3$ cond. & Families ($r \in \{1,2\}$) \\
+\midrule
+$L_{0,1}$ & $(0,1)$ & $3b=4a$ & $(3t, 4t, 4t+r)$ & $0<r<2t$ & $t \equiv r$ & none (Thm.~\ref{thm:gluing}) \\
+$L_{0,2}$ & $(0,1)$ & $3c=4a$ & $(3t, 4t-r, 4t)$ & $0<r<t$ & $t \equiv -r$ & none (Thm.~\ref{thm:gluing}) \\
+$L_{0,3}$ & $(0,1)$ & $b+c=3a$ & $(p, p+r, 2p-r)$ & $0<2r<p$ & $3 \mid p,\; 3 \nmid r$ & $H_1\,(r{=}1),\; H_{10}\,(r{=}2)$ \\
+$L_{1,1}$ & $(1,2)$ & $2b=a+c$ & $(p, p+r, p+2r)$ & $0<2r<p$ & $p \equiv 2r$ & $H_7\,(r{=}1),\; H_4\,(r{=}2)$ \\
+$L_{1,2}$ & $(1,2)$ & $3c=3a+b$ & $(2p+r, 3p, 3p+r)$ & $0<r<p$ & $p \equiv 2r$ & $H_{13}\,(r{=}1),\; H_{12}\,(r{=}2)$ \\
+$L_{2,1}$ & $(1,1)$ & $2c=3a$ & $(2p, 2p+r, 3p)$ & $0<r<p$ & $p \equiv 2r$ & $H_{11}\,(r{=}1),\; H_8\,(r{=}2)$ \\
+$L_{2,2}$ & $(1,1)$ & $2c=3b$ & $(2p-r, 2p, 3p)$ & $0<2r<p$ & $p \equiv r$ & $H_2\,(r{=}1),\; H_{15}\,(r{=}2)$ \\
+$L_{2,3}$ & $(1,1)$ & $3b=3a+c$ & $(2p-r, 3p-r, 3p)$ & $0<2r<p$ & $p \equiv r$ & $H_3\,(r{=}1),\; H_{16}\,(r{=}2)$ \\
+$L_{2,4}$ & $(1,1)$ & $3c=2a+2b$ & $(p+r, 2p-r, 2p)$ & $0<2r<p$ & $3 \mid p,\; 3 \nmid r$ & $H_6\,(r{=}1),\; H_{14}\,(r{=}2)$ \\
+$L_{2,5}$ & $(1,1)$ & $3c=4a+b$ & $(p, 2p-3r, 2p-r)$ & $0<3r<p$ & $p \equiv 2r$ & $H_9\,(r{=}1),\; H_5\,(r{=}2)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We verify each parameterization and congruence condition in Table~\ref{tab:lines} explicitly. For $L_{0,1}$, $3b=4a$ implies $3\mid a$, so $a=3t$, $b=4t$, and $c=4t+r$ with $0<r<2t$ (from $b<c<2a$) and $\gcd(a,b,c)=\gcd(t,r)=1$; distinctness of $(3t,4t,4t+r)$ mod~$3$ requires $3\nmid t$ and $t\equiv r\pmod{3}$. For $L_{0,2}$, $3c=4a$ gives $a=3t$, $c=4t$, $b=4t-r$ with $0<r<t$ (from $a<b<c$), $\gcd(t,r)=1$, $3\nmid t$, and $t\equiv -r\pmod{3}$. For $L_{0,3}$, $b+c=3a$ gives $a=p$, $b=p+r$, $c=2p-r$ with $0<2r<p$ (from $b<c$), $\gcd(p,r)=1$, and distinctness mod~$3$ requires $3\mid p$ and $3\nmid r$ (if $p\equiv r$ then $c\equiv p$; if $p\equiv -r$ then $b\equiv 0$ and $c\equiv 0$). For $L_{1,1}$, $2b=a+c$ gives $(p, p+r, p+2r)$ with $0<2r<p$ (from $c<2a$) and $\gcd(p,r)=1$. Distinctness of the first triple $(p, p+r, p+2r) \pmod{3}$ forces $3 \nmid r$. Note that the equality cases $p=3r$, $p=4r$, and $2p=5r$ imply $(p,r)=(3,1)$, $(4,1)$, and $(5,2)$ by coprimality, all contradicting $a = p \ge 12$. We split the remaining range $p > 2r$ into two cases:
+\begin{itemize}
+\item If $p > 3r$ (and $p \neq 4r$), the elements of $G$ below $3p+r$ are $p, p+r, p+2r, 2p, 2p+r, 2p+2r, 2p+3r, 2p+4r$, and $3p$ (since $2p+4r < 3p+r$). Hence the third triple is $\{2p+3r, 2p+4r, 3p\}$ in increasing order. If $p \equiv 0 \pmod{3}$, then $2p+3r \equiv 0 \equiv 3p$; if $p \equiv r \pmod{3}$, then $2p+4r \equiv 0 \equiv 3p$. Both collide modulo $3$.
+\item If $2r < p < 3r$ (and $2p \neq 5r$), the inequalities $2r < p < 3r$ uniquely order the first five triples as $(p, p+r, p+2r)$, $(2p, 2p+r, 2p+2r)$, $(3p, 2p+3r, 3p+r)$, $(2p+4r, 3p+2r, 4p)$, and $(3p+3r, 4p+r, 3p+4r)$. The third triple eliminates $p \equiv 0 \pmod{3}$ (since $3p \equiv 0 \equiv 2p+3r$). For $p \equiv r \pmod{3}$, the next three smallest elements are $4p+2r < \min(5p, 3p+5r) < \max(5p, 3p+5r)$ (every other element of $G$ is at least $\min(4p+3r, 3p+6r, 5p+r, 6p) > \max(5p, 3p+5r)$). Since $3p+5r - 5p = 5r - 2p \equiv 2(r - p) \equiv 0 \pmod{3}$, the sixth triple collides modulo $3$.
+\end{itemize}
+Hence $p \equiv 2r \pmod{3}$ (and in particular $3 \nmid p$). For $L_{1,2}$, $3c=3a+b$ implies $3\mid b$; writing $b=3p$, we get $c=a+p$; setting $r=c-b=a-2p>0$ gives $(2p+r, 3p, 3p+r)$ with $0<r<p$ (from $b<c$ and $a<b$), $\gcd(p,r)=1$, and distinctness mod~$3$ forces $3\nmid r$ and $p\equiv 2r\pmod{3}$ (since $p\equiv r$ gives $2p+r\equiv 0\equiv 3p$). For $L_{2,1}$, $2c=3a$ gives $a=2p, c=3p, b=2p+r$ with $0<r<p$, $\gcd(p,r)=1$, and $p\equiv 2r\pmod{3}$ (since $p\equiv r$ gives $2p+r\equiv 0\equiv 3p$). For $L_{2,2}$, $2c=3b$ gives $b=2p, c=3p, a=2p-r$ with $0<2r<p$ (from $c<2a$), $\gcd(p,r)=1$, and $p\equiv r\pmod{3}$ (since $p\equiv 2r$ gives $2p-r\equiv 0\equiv 3p$). For $L_{2,3}$, $3b=3a+c$ implies $3\mid c$; setting $c=3p$, $r=3p-b$ gives $a=b-p=2p-r$, so $(2p-r, 3p-r, 3p)$ with $0<2r<p$ (from $c<2a$), $\gcd(p,r)=1$, and $p\equiv r\pmod{3}$. For $L_{2,4}$, $3c=2a+2b$ implies $2\mid c$; setting $c=2p$, we get $a+b=3p$, so writing $b=2p-r$ gives $a=p+r$ with $0<2r<p$ (from $a<b$), $\gcd(p,r)=1$, and distinctness mod~$3$ requires $3\mid p, 3\nmid r$ (if $p\equiv r$ then $a\equiv 2r\equiv c$; if $p\equiv 2r$ then $a\equiv 0, b\equiv 0$). For $L_{2,5}$, $3c=4a+b$ with $a=p$ and $r=2p-c>0$ gives $c=2p-r$ and $b=3c-4p=2p-3r$ with $0<3r<p$ (from $a<b$), $\gcd(p,r)=1$, and $p\equiv 2r\pmod{3}$ (since $p\equiv r$ gives $2p-r\equiv r\equiv p$). Every coprime line in Table~\ref{tab:lines} satisfies $3 \nmid r$.
+
+\section{Gluing Parity Trap Eliminating \texorpdfstring{$L_{0,1}$ and $L_{0,2}$}{L01 and L02}}
+
+\begin{theorem}[Elimination of $L_{0,1}$ and $L_{0,2}$]\label{thm:gluing}
+No numerical semigroup $G = \langle a, b, c \rangle$ with $a \ge 12$ lying on $L_{0,1}$ or $L_{0,2}$ is a $3$-permutation numerical semigroup.
+\end{theorem}
+
+\begin{proof}
+Write $G = \langle 3t, 4t, b_0 \rangle$ where $b_0 = 4t + r$ on $L_{0,1}$ (with $0 < r < 2t$, $t \equiv r \pmod{3}$) or $b_0 = 4t - r$ on $L_{0,2}$ (with $0 < r < t$, $t \equiv -r \pmod{3}$). In both cases $t \ge 4$ (since $a = 3t \ge 12$), $\gcd(t, r) = 1$ (hence $\gcd(t, b_0) = 1$ and at least one of $t, r$ is odd), and $b_0 > 3t \ge 12$.
+
+We give a self-contained proof of the conductor and symmetry of $G$. Every integer $n \in \mathbb{Z}$ admits a unique representation
+\[
+  n = q t + j b_0, \qquad q \in \mathbb{Z},\quad 0 \le j \le t - 1,
+\]
+because $\gcd(t, b_0) = 1$ ensures that $j b_0$ runs over all residue classes modulo $t$. We claim that
+\[
+  n \in G \iff q \in \langle 3, 4 \rangle = \{0, 3, 4\} \cup \mathbb{Z}_{\ge 6}.
+\]
+The backward direction is immediate since $3t, 4t, b_0 \in G$. Conversely, if $n = 3xt + 4yt + zb_0$ with $x, y, z \in \mathbb{N}$, reducing modulo $t$ yields $zb_0 \equiv jb_0 \pmod{t}$, hence $z \equiv j \pmod{t}$. Writing $z = j + wt$ with $w \in \mathbb{N}$ gives $q = 3x + 4y + wb_0$. Since $b_0 \ge 12 \in \langle 3, 4 \rangle$, we conclude $q \in \langle 3, 4 \rangle$.
+
+Set $F := 5t + (t - 1)b_0$. For any $n = qt + jb_0$ ($0 \le j \le t-1$), we have
+\[
+  F - n = (5 - q)t + (t - 1 - j)b_0, \qquad 0 \le t - 1 - j \le t - 1.
+\]
+Since the map $q \mapsto 5 - q$ swaps $\langle 3, 4 \rangle = \{0, 3, 4\} \cup \mathbb{Z}_{\ge 6}$ and $\mathbb{Z} \setminus \langle 3, 4 \rangle = \{1, 2, 5\} \cup \mathbb{Z}_{< 0}$, we obtain $n \in G \iff F - n \notin G$ for all $n \in \mathbb{Z}$. Thus $G$ is symmetric: its largest gap is $F(G) = F$ (attained at $(q, j) = (5, t-1)$), its conductor is $c(G) = F + 1 = 5t + (t-1)b_0 + 1$, and $n(G) = |G \cap [0, c(G))| = c(G) / 2$.
+
+We now prove that $6 \mid c(G)$ in both cases (formally verified in Lean~4.36.0 as \texttt{L01\_conductor\_div6} and \texttt{L02\_conductor\_div6}):
+\begin{itemize}
+\item \emph{Modulo $2$:} $c(G) \equiv t + (t - 1)r + 1 \pmod{2}$. If $t$ is odd, then $c(G) \equiv 1 + 0 + 1 \equiv 0 \pmod{2}$. If $t$ is even, then $r$ is odd (since $\gcd(t, r) = 1$), so $c(G) \equiv 0 + (-1)(1) + 1 \equiv 0 \pmod{2}$.
+\item \emph{Modulo $3$:} On $L_{0,1}$, $r \equiv t$, so $b_0 = 4t + r \equiv 2t \pmod{3}$; on $L_{0,2}$, $r \equiv -t$, so $b_0 = 4t - r \equiv 2t \pmod{3}$. In both cases,
+\[
+  c(G) \equiv 2t + (t - 1)(2t) + 1 = 2t^2 + 1 \pmod{3}.
+\]
+Since $3 \nmid t$, we have $t^2 \equiv 1 \pmod{3}$, so $c(G) \equiv 3 \equiv 0 \pmod{3}$.
+\end{itemize}
+Hence $6 \mid c(G)$, which implies $3 \mid n(G)$ and $c(G) \equiv 0 \pmod{3}$ (Lean: \texttt{sym\_parity\_trap}). Write $n(G) = 3K$. Since $a = 3t \ge 12 > 2$, we have $0 \in G$ and $1, 2 \notin G$. By symmetry, $c(G) - 1 \notin G$ and $c(G) - 2, c(G) - 3 \in G$. Because $g_{n(G)} = c(G)$ is the first element at or above the conductor, the three elements immediately preceding and ending at $c(G)$ are precisely
+\[
+  (g_{3K-2},\; g_{3K-1},\; g_{3K}) = (c(G) - 3,\; c(G) - 2,\; c(G)) \equiv (0, 1, 0) \pmod{3}.
+\]
+Therefore $G$ is not a $3$-permutation numerical semigroup.
+\end{proof}
+
+\section{Exclusion of All \texorpdfstring{$r \ge 4$}{r >= 4} on the Eight Remaining Lines}
+
+On each of the eight remaining lines $L_{0,3}, L_{1,1}, L_{1,2}, L_{2,1}, L_{2,2}, L_{2,3}, L_{2,4}, L_{2,5}$, we have $3 \nmid r$ (from Table~\ref{tab:lines}), so $r \ge 4$ covers every integer $r$ outside $\{1, 2\}$. We write the base parameter $p$ via Euclidean division by $r$ as
+\[
+  p = kr + s, \qquad k \in \mathbb{N},\quad 1 \le s \le r - 1,\quad \gcd(s, r) = 1.
+\]
+(Note $s \neq 0$ because $\gcd(p, r) = 1$ and $r \ge 4$.) Every element of $G$ admits a representation $mp + \sigma jr$ ($\sigma \in \{+1, -1\}$) with $j$ belonging to an explicit finite set $J_m$.
+
+\begin{lemma}[Exact Block Descriptions]\label{lem:blocks}
+On each of the eight remaining lines, $G = \{mp + \sigma jr : m \in \mathbb{N},\; j \in J_m\}$ with $\sigma$ and $J_m$ as in Table~\ref{tab:blocks}. For $M \ge 1$, the cumulative block count $S(M) = \sum_{m=1}^{M} |J_m|$ satisfies the exact closed form given in Table~\ref{tab:blocks}.
+\end{lemma}
+\begin{proof}
+We verify each line directly from nonnegative integer combinations $xa + yb + zc$ ($x,y,z \in \mathbb{N}$).
+\begin{itemize}
+\item $L_{0,3}$: $xp + y(p+r) + z(2p-r) = (x+y+2z)p + (y-z)r$. Setting $m=x+y+2z$ and $j=y-z$: if $j \ge 0$, $y=j+z$ yields $m=x+j+3z$, solvable iff $j \le m$; if $j < 0$, write $d=-j>0$, then $z=d+y$ yields $m=x+2d+3y$, solvable iff $2d \le m$. Here $|J_m| = m + \lfloor m/2 \rfloor + 1$ for $m \ge 1$, summing to $S(M) = M(M+3)/2 + \lfloor M/2 \rfloor(\lfloor M/2 \rfloor + (M\bmod 2))$.
+\item $L_{1,1}$: $xp + y(p+r) + z(p+2r) = (x+y+z)p + (y+2z)r$, which represents $mp + jr$ iff $0 \le j \le 2m$. Thus $|J_m| = 2m+1$ and $S(M) = M(M+2)$.
+\item $L_{1,2}$: $x(2p+r) + y(3p) + z(3p+r) = (2x+3y+3z)p + (x+z)r$. With $m=2x+3y+3z$ and $j=x+z$, we have $x=j-z$ and $m-2j = 3y+z$ ($0 \le z \le j$, $y \ge 0$), solvable iff $0 \le j$, $2j \le m$, and $(m-2j)\bmod 3 \le j$ (since taking $z=(m-2j)\bmod 3$ and $y=\lfloor(m-2j)/3\rfloor$ works whenever $(m-2j)\bmod 3 \le j$, and conversely $z \equiv m-2j \pmod 3$ forces $z \ge (m-2j)\bmod 3$). Counting forbidden $j \in \{0,1\}$ gives $|J_m| = \max(0, \lfloor m/2 \rfloor + 1 - ((-m)\bmod 3))$. Direct summation over blocks of $6$ yields $S(6u+t) = 9u^2 + c_t(u)$ with $(c_0,c_1,c_2,c_3,c_4,c_5) = (1, 3u, 6u+1, 9u+3, 12u+4, 15u+6)$ for $u \ge 1$ (and $S(1)=0, S(2)=1, S(3)=3, S(4)=4, S(5)=6$).
+\item $L_{2,1}$: $x(2p) + y(2p+r) + z(3p) = (2x+2y+3z)p + yr$, solvable iff $j=y \ge 0$ and $m-2j = 2x+3z \in \langle 2,3 \rangle = \mathbb{N} \setminus \{1\}$. Thus $|J_1|=0$, $|J_{2u}|=u+1$, $|J_{2u+1}|=u$ ($u \ge 1$), giving $S(2u) = u(u+1)$ and $S(2u+1) = u(u+2)$.
+\item $L_{2,2}$ and $L_{2,3}$: Negating $r$ maps $(2p, 2p+r, 3p)$ to $(2p, 2p-r, 3p)$ and $(2p+r, 3p, 3p+r)$ to $(2p-r, 3p, 3p-r)$. Hence $L_{2,2}$ has $\sigma=-1$ and the same $J_m, S(M)$ as $L_{2,1}$, while $L_{2,3}$ has $\sigma=-1$ and the same $J_m, S(M)$ as $L_{1,2}$.
+\item $L_{2,4}$: $x(p+r) + y(2p-r) + z(2p) = (x+2y+2z)p + (x-y)r$. Setting $j=x-y$: if $j \ge 0$, $x=j+y$ gives $m-j = 3y+2z \in \mathbb{N} \setminus \{1\}$; if $j < 0$, write $d=-j>0$, then $y=d+x$ gives $m-2d = 3x+2z \in \mathbb{N} \setminus \{1\}$. Thus $|J_1|=1$, $|J_{2u}|=|J_{2u+1}|=3u$ ($u \ge 1$), giving $S(2u) = 3u^2 + 1$ and $S(2u+1) = 3u^2 + 3u + 1$ for $u \ge 1$.
+\item $L_{2,5}$: $xp + y(2p-3r) + z(2p-r) = (x+2y+2z)p - (3y+z)r$. Setting $j=3y+z$, the minimal value of $y+z$ is achieved by $y = \lfloor j/3 \rfloor, z = j \bmod 3$, since replacing $(y, z)$ by $(y-1, z+3)$ increases $y+z$ by $2$. Hence $(m, j)$ is representable iff $j \ge 0$ and $m \ge 2(\lfloor j/3 \rfloor + (j \bmod 3))$, which yields $|J_1|=1$, $|J_{2u}|=|J_{2u+1}|=3u$ ($u \ge 1$), and the same cumulative counts $S(2u)=3u^2+1$ and $S(2u+1)=3u^2+3u+1$ as $L_{2,4}$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Exact block descriptions $G = \{mp + \sigma jr : m \in \mathbb{N},\; j \in J_m\}$ for the eight remaining lines.}\label{tab:blocks}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcll@{}}
+\toprule
+Line & $\sigma$ & Membership predicate $j \in J_m$ & Cumulative count $S(M) = \sum_{m=1}^{M} |J_m|$ \\
+\midrule
+$L_{0,3}$ & $+1$ & $(0 \le j \le m) \lor (j < 0 \land -2j \le m)$ & $M(M+3)/2 + \lfloor M/2\rfloor(\lfloor M/2\rfloor + (M\bmod 2))$ \\
+$L_{1,1}$ & $+1$ & $0 \le j \le 2m$ & $M(M+2)$ \\
+$L_{1,2}$ & $+1$ & $0 \le j,\; 2j \le m,\; (m-2j)\bmod 3 \le j$ & $S_{L_{1,2}}(6u+t) = 9u^2 + c_t(u)$ \\
+$L_{2,1}$ & $+1$ & $0 \le j,\; 2j \le m,\; m-2j \ne 1$ & $S(2u)=u(u+1),\; S(2u+1)=u(u+2)$ \\
+$L_{2,2}$ & $-1$ & $0 \le j,\; 2j \le m,\; m-2j \ne 1$ & $S(2u)=u(u+1),\; S(2u+1)=u(u+2)$ \\
+$L_{2,3}$ & $-1$ & $0 \le j,\; 2j \le m,\; (m-2j)\bmod 3 \le j$ & $S_{L_{1,2}}(6u+t) = 9u^2 + c_t(u)$ \\
+$L_{2,4}$ & $+1$ & $(j \ge 0,\; m-j \in \mathbb{N}\setminus\{1\}) \lor (j<0,\; m+2j \in \mathbb{N}\setminus\{1\})$ & $S(2u)=3u^2+1,\; S(2u+1)=3u^2+3u+1$ \\
+$L_{2,5}$ & $-1$ & $j \ge 0,\; m \ge 2(\lfloor j/3\rfloor + (j\bmod 3))$ & $S(2u)=3u^2+1,\; S(2u+1)=3u^2+3u+1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Exclusion of $r \ge 4$]\label{thm:rge4}
+On each of the eight lines $L_{0,3}$, $L_{1,1}$, $L_{1,2}$, $L_{2,1}$, $L_{2,2}$, $L_{2,3}$, $L_{2,4}$, and $L_{2,5}$, no coprime triple $(a, b, c)$ with $a \ge 12$ and $r \ge 4$ generates a $3$-permutation numerical semigroup.
+\end{theorem}
+
+\begin{proof}
+Write $p = kr + s$ with $1 \le s \le r - 1$ and $\gcd(s, r) = 1$, and set $\tau := r / p \in (1/(k+1), 1/k)$.
+
+\emph{Step 1: Six residual small-$k$ values.} The exact $1$-dimensional rational interval prover on $\tau = r/p$ certifies five open intervals (covering all six values of $k$ not handled by Step~2) as completely dead for all $r \ge 4$. Table~\ref{tab:stage3} lists all $10$ subinterval certificates verbatim (endpoints, bad-triple index $k_{\mathrm{bad}}$, and the final colliding triple of pairs $(m, \sigma j)$). Every partition leaves zero unresolved subintervals, and every interior split point $r_0 / p_0$ (in lowest terms) satisfies $r_0 \le 3$, which cannot occur for $r \ge 4$ because $\gcd(p, r) = 1$ forces $r = r_0$. All $10$ subinterval certificates are verified in pure-\texttt{Init} Lean~4.36.0 (\texttt{s3\_*}) and in \texttt{verify/verify\_zero\_float.py}. (As a numerical diagnostic only, their lengths agree with the exact interval widths to $55$ decimal digits, error $0.0$.)
+
+\begin{table}[ht]
+\centering
+\caption{All $10$ Stage~3 single-$k$ subinterval certificates on $\tau = r/p$ eliminating the six residual values of $k$ for all $r \ge 4$.}\label{tab:stage3}
+\small
+\begin{tabular}{@{}llccl@{}}
+\toprule
+Line & $k$ & Subinterval $(\tau_{\mathrm{lo}}, \tau_{\mathrm{hi}})$ & $k_{\mathrm{bad}}$ & Colliding triple $(m, \sigma j)$ \\
+\midrule
+$L_{1,1}$ & $3$ & $(1/4,\, 2/7)$ & $15$ & $(7,3),\,(6,7),\,(8,0)$ \\
+$L_{1,1}$ & $3$ & $(2/7,\, 1/3)$ & $15$ & $(8,0),\,(5,10),\,(6,7)$ \\
+$L_{1,2}$ & $1$ & $(1/2,\, 1)$ & $4$ & $(9,0),\,(7,3),\,(8,2)$ \\
+$L_{2,2}$ & $2$ & $(1/3,\, 2/5)$ & $13$ & $(13,-5),\,(12,-2),\,(14,-7)$ \\
+$L_{2,2}$ & $2$ & $(2/5,\, 1/2)$ & $13$ & $(14,-7),\,(11,0),\,(12,-2)$ \\
+$L_{2,4}$ & $2,3$ & $(1/4,\, 2/7)$ & $5$ & $(6,-3),\,(5,1),\,(6,-2)$ \\
+$L_{2,4}$ & $2,3$ & $(2/7,\, 1/3)$ & $4$ & $(5,-1),\,(5,0),\,(6,-3)$ \\
+$L_{2,4}$ & $2,3$ & $(1/3,\, 1/2)$ & $4$ & $(6,-3),\,(4,2),\,(5,0)$ \\
+$L_{2,5}$ & $3$ & $(1/4,\, 2/7)$ & $4$ & $(6,-9),\,(4,-1),\,(5,-4)$ \\
+$L_{2,5}$ & $3$ & $(2/7,\, 1/3)$ & $4$ & $(4,-2),\,(4,-1),\,(5,-4)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Step 2: All remaining $k$ via $26$ explicit infinite subcases.} Numbering the rows of Table~\ref{tab:subcases} from $1$ to $26$, every remaining $(k, \text{line})$ pair (above the domain lower bounds $k \ge 2$ on $L_{0,3}, L_{1,1}, L_{2,2}, L_{2,3}, L_{2,4}$; $k \ge 1$ on $L_{1,2}, L_{2,1}$; $k \ge 3$ on $L_{2,5}$) falls into a unique linear subcase parameterized by $q \ge q_0$ (with $k = 3q + k_0$, or $k = 6q + k_0$ for the non-multiple-of-$3$ classes of $L_{1,1}$). For each subcase, write the three listed pairs as $(m_0, j_0), (m_1, j_1), (m_2, j_2)$ and set $v_i := m_i p + \sigma j_i r$, sorted as $t_0 < t_1 < t_2$. Let $m_{\max} = \max(m_0, m_1, m_2)$ and $P := p/r = k + \tau$ with $\tau := s/r \in (0, 1)$. We establish four properties for all $q \ge q_0$, all $r \ge 4$, and all $1 \le s \le r-1$ with $\gcd(s,r)=1$:
+
+\begin{enumerate}
+\item \emph{Membership:} Direct substitution into Table~\ref{tab:blocks} shows $j_i \in J_{m_i}$ for all $q \ge q_0$.
+\item \emph{Outer-block separation and uniqueness of representation:} Every element $mp + \sigma jr$ of block $m$ satisfies $mP + \ell_m \le (mp + \sigma jr)/r \le mP + u_m$, where the uniform containing interval $[\ell_m, u_m]$ is:
+\[
+\begin{array}{@{}ll@{\qquad}ll@{}}
+L_{0,3}, L_{2,4}: & [-\lfloor m/2\rfloor,\, m], &
+L_{1,1}: & [0,\, 2m], \\
+L_{1,2}, L_{2,1}: & [0,\, \lfloor m/2\rfloor], &
+L_{2,2}, L_{2,3}: & [-\lfloor m/2\rfloor,\, 0], \\
+L_{2,5}: & [-3\lfloor m/2\rfloor,\, 0].
+\end{array}
+\]
+On row~$18$ ($L_{2,3}$, $k = 3q+2$) at $m = 12q+11 \equiv 2 \pmod{3}$, we have $0 \notin J_m$ (since $(m - 0)\bmod 3 = 2 > 0$), giving the sharper upper bound $u_m = -1$. Direct linear substitution for every row $1$ through $26$ verifies both
+\[
+  mP + u_m < t_0/r \quad (\forall\, 1 \le m \le M_{\mathrm{full}})
+  \qquad\text{and}\qquad
+  mP + \ell_m > t_2/r \quad (\forall\, m \ge m_{\max}+1)
+\]
+strictly for all $q \ge q_0$ and all $\tau \in (0, 1)$ (in particular, in row~$18$ at $m=12q+11$, $mP - 1 < (12q+11)P + 3q - 1 + 3\tau \le t_0/r$). Hence every element of $G$ in $[1, t_2]$ arises from blocks $1 \le m \le m_{\max}$, every block $m \le M_{\mathrm{full}}$ lies strictly below $t_0$, and no block $m > m_{\max}$ intersects $[1, t_2]$. Moreover, if $mp + \sigma jr = m'p + \sigma j'r$ with $m \neq m'$, then $\gcd(p, r) = 1$ forces $p \mid (j - j')$, so $|j - j'| \ge p \ge 4k + 1$. Across all blocks $1 \le m \le m_{\max}$, the maximum span $\max_{m} u_m - \min_{m} \ell_m$ is at most $4k < 4k + 1$ for every subcase with $k \ge 2$ (and on the single subcase with $k = 1$, row~$11$, $L_{2,1}$ at $q=0$ with $m_{\max}=7$, all $j \in J_m$ lie in $[0, 3]$, of width $3 < 5 \le p$). Hence every positive element of $G$ up to $t_2$ has a unique representation $(m, j)$.
+
+\item \emph{Exact offset patterns, consecutive ordering, and count $N(t_0) = \mathrm{pos}_0(q) \equiv 0 \pmod{3}$:} Direct substitution of $p = kr + s$ shows that $(v_0, v_1, v_2) - v_0$ falls into exactly six offset patterns (note $2s \neq r$ since $r \ge 4$ and $\gcd(s, r) = 1$):
+{\small\[
+\begin{array}{@{}lll@{}}
+\text{Rows } 1, 4, 21, 24: & (0, r{-}s, r) & \text{(2 blks, span } r\text{)}, \\
+\text{Row } 2: & (0, r{-}s, s) & \text{(3 blks, span } < r\text{)}, \\
+\text{Rows } 3, 6, 8, 11, 13, 16, 20, 23, 25: & (0, s, r) & \text{(2 blks, span } r\text{)}, \\
+\text{Rows } 5, 7, 18: & (0, r{-}2s, r{-}s) & \text{(3 blks, } v_1 < v_0 < v_2 \text{ if } 2s > r\text{)}, \\
+\text{Rows } 9, 12, 14, 17, 26: & (0, r, r{+}s) & \text{(2 blks, span } r{+}s\text{)}, \\
+\text{Rows } 10, 15, 19, 22: & (0, s, r{-}s) & \text{(3 blks, } v_2 < v_1 \text{ if } 2s > r\text{)}.
+\end{array}
+\]}
+Because distinct elements within a single block differ by a multiple of $r$, no other element of $G$ can lie in $(t_0, t_2)$:
+\begin{itemize}
+\item For the $8$ three-block rows (rows $2, 5, 7, 10, 15, 18, 19, 22$), the sorted span $t_2 - t_0$ is strictly less than $r$, so each of the three occupied blocks contributes exactly one element to $[t_0, t_2]$.
+\item For the $13$ two-block rows of span $r$ (rows $1, 3, 4, 6, 8, 11, 13, 16, 20, 21, 23, 24, 25$), the repeated block supplies the endpoints $t_0$ and $t_2 = t_0 + r$ (adjacent values of $j$ in that block), and the other block supplies the unique interior element $t_1 \in (t_0, t_2)$.
+\item For the $5$ two-block rows of span $r + s$ (rows $9, 12, 14, 17, 26$), the first two witnesses are adjacent elements $t_0$ and $t_1 = t_0 + r$ of the first block, and the third witness $t_2 = t_0 + r + s$ is the minimum element of its block ($j = 0$ with $\sigma = +1$ on rows $9, 12, 26$; $j = \lfloor m/2 \rfloor$ with $\sigma = -1$ on rows $14, 17$), so no element of the second block lies strictly below $t_2$.
+\end{itemize}
+By step (2), only blocks $m \in \{M_{\mathrm{full}} + 1, \dots, m_{\max}\}$ can intersect $[1, t_0)$ partially (at most two blocks in every subcase). Summing the exact number of admissible $j \in J_m$ with $mp + \sigma jr < t_0$ in each partial block (explicitly listed in Table~\ref{tab:subcases}, where a single term denotes one partial block and a sum $(c_1) + (c_2)$ denotes two partial blocks, except on row~$20$ where the two partial counts sum to $3q+2$) and adding $S(M_{\mathrm{full}})$ from Lemma~\ref{lem:blocks} yields $\mathrm{pos}_0(q)$ identically as a polynomial in $q$. Every $\mathrm{pos}_0(q)$ is identically divisible by $3$ for all $q \in \mathbb{Z}$ (formally proved in Lean~4.36.0 as \texttt{pos0\_div3\_*}). Thus $(t_0, t_1, t_2) = (g_{\mathrm{pos}_0(q)+1}, g_{\mathrm{pos}_0(q)+2}, g_{\mathrm{pos}_0(q)+3})$ is a consecutive triple of $G$.
+
+\item \emph{Modulo-$3$ collision:} Under the line's congruence condition on $p \bmod 3$ from Table~\ref{tab:lines}, the two boldfaced elements in Table~\ref{tab:subcases} are identically congruent modulo $3$ for all $q, p, r \in \mathbb{Z}$ (formally proved in Lean~4.36.0 as \texttt{res\_coll\_*}).
+\end{enumerate}
+
+For illustration, consider $L_{1,1}$ with $k = 3q$ ($q \ge 2$), $p = 3qr + s \equiv 2r \pmod{3}$, and $(m_i, j_i) = (3q+4, 3q), (3q+5, 0), (3q+3, 6q+1)$. Their values are $t_0 = (3q+4)p + 3qr$, $v_1 = (3q+5)p = t_0 + s$, and $v_2 = (3q+3)p + (6q+1)r = t_0 + r - s$. When $2s < r$, $t_0 < v_1 < v_2$ with gaps $(s, r-2s)$; when $2s > r$, $t_0 < v_2 < v_1$ with gaps $(r-s, 2s-r)$. Modulo $3$, $v_1 \equiv (3q+5)(2r) \equiv 4r \equiv r \pmod{3}$ and $v_2 \equiv (3q+3)(2r) + (6q+1)r \equiv r \pmod{3}$, giving a duplicate residue $r$. Every block $m \le 3q+2$ lies strictly below $t_0$ (since $(3q+2)p + (6q+4)r = t_0 - (3q-4)r - 2s < t_0$ for $q \ge 2$), contributing $S(3q+2) = (3q+2)(3q+4) = 9q^2 + 18q + 8$. Block $3q+3$ contributes $j \in [0, 6q]$ ($6q+1$ elements, since $j=6q+1$ gives $v_2 > t_0$); block $3q+4$ contributes $j \in [0, 3q-1]$ ($3q$ elements, since $j=3q$ gives $t_0$); and block $3q+5$ starts at $v_1 > t_0$ ($0$ elements). Thus
+\[
+  N(t_0) = (9q^2 + 18q + 8) + (6q + 1) + 3q = 9q^2 + 27q + 9 = 3(3q^2 + 9q + 3) \equiv 0 \pmod{3}.
+\]
+The remaining $25$ subcases follow from steps (1) through (4) and Table~\ref{tab:subcases}, and all $26$ subcases are additionally spot-checked across $1{,}456$ concrete instances in \texttt{verify/verify\_zero\_float.py} (zero exceptions, zero duplicate representations).
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{The $26$ infinite subcases of Theorem~\ref{thm:rge4}. Each triple of pairs $(m_i, j_i)$ defines $v_i = m_i p + \sigma j_i r$; the colliding pair is boldfaced. Every $\mathrm{pos}_0(q)$ equals $S(M_{\mathrm{full}})$ plus the listed partial-block counts and is identically $0 \pmod{3}$.}\label{tab:subcases}
+\scriptsize
+\begin{tabular}{@{}llcllll@{}}
+\toprule
+Subcase & $k$ & $q_0$ & $(m_0,j_0)$, $(m_1,j_1)$, $(m_2,j_2)$ (colliding bold) & $M_{\mathrm{full}}$ & Partial counts & $\mathrm{pos}_0(q)$ \\
+\midrule
+$L_{0,3}$ & $3q$ & $1$ & $(2q{+}2,{-}q{-}1),\;\mathbf{(2q{+}1,2q)},\;\mathbf{(2q{+}2,{-}q)}$ & $2q$ & $3q$ & $3q^2{+}6q$ \\
+$L_{0,3}$ & $3q{+}1$ & $1$ & $(4q{+}4,q{-}1),\;\mathbf{(4q{+}3,4q{+}1)},\;\mathbf{(4q{+}5,{-}2q{-}2)}$ & $4q{+}2$ & $(6q{+}2)+(3q{+}1)$ & $12q^2{+}27q{+}9$ \\
+$L_{0,3}$ & $3q{+}2$ & $0$ & $(2q{+}3,2q{+}1),\;\mathbf{(2q{+}4,{-}q{-}1)},\;\mathbf{(2q{+}3,2q{+}2)}$ & $2q{+}2$ & $(3q{+}2)+1$ & $3q^2{+}12q{+}9$ \\
+$L_{2,4}$ & $3q$ & $2$ & $(2q{+}4,{-}q{-}2),\;\mathbf{(2q{+}3,2q{-}1)},\;\mathbf{(2q{+}4,{-}q{-}1)}$ & $2q{+}2$ & $3q{-}1$ & $3q^2{+}9q{+}3$ \\
+$L_{2,4}$ & $3q{+}1$ & $1$ & $\mathbf{(4q{+}6,{-}2q{-}3)},\;\mathbf{(4q{+}4,4q)},\;(4q{+}5,q{-}1)$ & $4q{+}3$ & $(6q{+}2)+3q$ & $12q^2{+}27q{+}9$ \\
+$L_{2,4}$ & $3q{+}2$ & $1$ & $(2q{+}5,2q),\;\mathbf{(2q{+}6,{-}q{-}2)},\;\mathbf{(2q{+}5,2q{+}1)}$ & $2q{+}4$ & $(3q{+}1)+1$ & $3q^2{+}15q{+}15$ \\
+$L_{1,2}$ & $3q$ & $1$ & $\mathbf{(12q{+}9,0)},\;\mathbf{(12q{+}7,6q{+}1)},\;(12q{+}8,3q{+}1)$ & $12q{+}6$ & $(6q{-}1)+3q$ & $36q^2{+}45q{+}9$ \\
+$L_{1,2}$ & $3q{+}1$ & $1$ & $(6q{+}8,3q{+}1),\;\mathbf{(6q{+}9,0)},\;\mathbf{(6q{+}8,3q{+}2)}$ & $6q{+}7$ & $3q$ & $9q^2{+}24q{+}12$ \\
+$L_{1,2}$ & $3q{+}2$ & $0$ & $(6q{+}8,3q{+}1),\;\mathbf{(6q{+}8,3q{+}2)},\;\mathbf{(6q{+}9,0)}$ & $6q{+}7$ & $3q$ & $9q^2{+}24q{+}12$ \\
+$L_{2,1}$ & $3q$ & $1$ & $(12q{+}7,3q),\;\mathbf{(12q{+}8,0)},\;\mathbf{(12q{+}6,6q{+}1)}$ & $12q{+}5$ & $(6q{+}1)+3q$ & $36q^2{+}45q{+}9$ \\
+$L_{2,1}$ & $3q{+}1$ & $0$ & $(6q{+}6,3q{+}1),\;\mathbf{(6q{+}7,0)},\;\mathbf{(6q{+}6,3q{+}2)}$ & $6q{+}5$ & $3q{+}1$ & $9q^2{+}21q{+}9$ \\
+$L_{2,1}$ & $3q{+}2$ & $0$ & $(6q{+}6,3q{+}1),\;\mathbf{(6q{+}6,3q{+}2)},\;\mathbf{(6q{+}7,0)}$ & $6q{+}5$ & $3q{+}1$ & $9q^2{+}21q{+}9$ \\
+$L_{2,2}$ & $3q$ & $1$ & $(6q{+}3,2),\;\mathbf{(6q{+}4,3q{+}2)},\;\mathbf{(6q{+}3,1)}$ & $6q{+}2$ & $3q{-}2$ & $9q^2{+}12q$ \\
+$L_{2,2}$ & $3q{+}1$ & $1$ & $(6q{+}3,2),\;\mathbf{(6q{+}3,1)},\;\mathbf{(6q{+}4,3q{+}2)}$ & $6q{+}2$ & $3q{-}2$ & $9q^2{+}12q$ \\
+$L_{2,2}$ & $3q{+}2$ & $1$ & $(12q{+}13,3q{+}5),\;\mathbf{(12q{+}14,6q{+}7)},\;\mathbf{(12q{+}12,2)}$ & $12q{+}11$ & $(6q{+}4)+3q$ & $36q^2{+}81q{+}39$ \\
+$L_{2,3}$ & $3q$ & $1$ & $(6q{+}3,2),\;\mathbf{(6q{+}4,3q{+}2)},\;\mathbf{(6q{+}3,1)}$ & $6q{+}2$ & $3q{-}1$ & $9q^2{+}9q$ \\
+$L_{2,3}$ & $3q{+}1$ & $1$ & $(6q{+}3,2),\;\mathbf{(6q{+}3,1)},\;\mathbf{(6q{+}4,3q{+}2)}$ & $6q{+}2$ & $3q{-}1$ & $9q^2{+}9q$ \\
+$L_{2,3}$ & $3q{+}2$ & $0$ & $\mathbf{(12q{+}14,6q{+}7)},\;\mathbf{(12q{+}12,2)},\;(12q{+}13,3q{+}4)$ & $12q{+}11$ & $(6q{+}4)+(3q{+}2)$ & $36q^2{+}75q{+}36$ \\
+$L_{2,5}$ & $3q$ & $2$ & $(4q{+}1,3q{+}3),\;\mathbf{(4q{+}2,6q{+}3)},\;\mathbf{(4q,2)}$ & $4q{-}1$ & $(6q{-}3)+(3q{-}4)$ & $12q^2{+}3q{-}6$ \\
+$L_{2,5}$ & $3q{+}1$ & $1$ & $(2q{+}3,2),\;\mathbf{(2q{+}4,3q{+}3)},\;\mathbf{(2q{+}3,1)}$ & $2q{+}2$ & $3q{+}2$ & $3q^2{+}9q{+}6$ \\
+$L_{2,5}$ & $3q{+}2$ & $1$ & $(2q{+}4,3q{+}4),\;\mathbf{(2q{+}3,1)},\;\mathbf{(2q{+}4,3q{+}3)}$ & $2q{+}2$ & $(3q{+}1)+1$ & $3q^2{+}9q{+}6$ \\
+$L_{1,1}$ & $3q$ & $2$ & $(3q{+}4,3q),\;\mathbf{(3q{+}5,0)},\;\mathbf{(3q{+}3,6q{+}1)}$ & $3q{+}2$ & $(6q{+}1)+3q$ & $9q^2{+}27q{+}9$ \\
+$L_{1,1}$ & $6q{+}1$ & $1$ & $(3q{+}2,6q{+}2),\;\mathbf{(3q{+}3,1)},\;\mathbf{(3q{+}2,6q{+}3)}$ & $3q{+}1$ & $(6q{+}2)+1$ & $9q^2{+}18q{+}6$ \\
+$L_{1,1}$ & $6q{+}2$ & $0$ & $(3q{+}3,0),\;\mathbf{(3q{+}2,6q{+}3)},\;\mathbf{(3q{+}3,1)}$ & $3q{+}1$ & $6q{+}3$ & $9q^2{+}18q{+}6$ \\
+$L_{1,1}$ & $6q{+}4$ & $0$ & $(3q{+}3,6q{+}4),\;\mathbf{(3q{+}4,0)},\;\mathbf{(3q{+}3,6q{+}5)}$ & $3q{+}2$ & $6q{+}4$ & $9q^2{+}24q{+}12$ \\
+$L_{1,1}$ & $6q{+}5$ & $0$ & $(3q{+}3,6q{+}4),\;\mathbf{(3q{+}3,6q{+}5)},\;\mathbf{(3q{+}4,0)}$ & $3q{+}2$ & $6q{+}4$ & $9q^2{+}24q{+}12$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Identification with \texorpdfstring{$H_{1,k}$ through $H_{16,k}$}{H1,k through H16,k} and Small Semigroups}
+
+Combining Theorems~\ref{thm:hyperplane}, \ref{thm:gluing}, and~\ref{thm:rge4}, every $3$-permutation numerical semigroup with $a \ge 12$ lies on one of the eight lines $L_{0,3}, L_{1,1}, L_{1,2}, L_{2,1}, L_{2,2}, L_{2,3}, L_{2,4}, L_{2,5}$ with $r \in \{1, 2\}$. Substituting the coprimality condition $\gcd(p, r) = 1$, the modulo-$3$ condition from Table~\ref{tab:lines}, and the multiplicity bound $a \ge 12$ into each line yields the exact bijection with Ugolini's $16$ families shown in Table~\ref{tab:families}. We verify the substitution explicitly for every row:
+\begin{itemize}
+\item $L_{0,3}$ ($3\mid p$, $(p,p+r,2p-r)$): $r=1 \Rightarrow p=3k$ ($k\ge 4$), giving $H_{1,k}$; $r=2$ with $2\nmid p \Rightarrow p=6k+3$ ($k\ge 2$), giving $H_{10,k}$.
+\item $L_{1,1}$ ($p\equiv 2r$, $(p,p+r,p+2r)$): $r=1 \Rightarrow p=3k+2$ ($k\ge 4$), giving $H_{7,k}$; $r=2, 2\nmid p \Rightarrow p=6k+1$ ($k\ge 2$), giving $H_{4,k}$.
+\item $L_{1,2}$ ($p\equiv 2r$, $(2p+r,3p,3p+r)$): $r=1 \Rightarrow p=3k+2$ ($k\ge 2$), giving $H_{13,k}$; $r=2, 2\nmid p \Rightarrow p=6k+1$ ($k\ge 1$), giving $H_{12,k}$.
+\item $L_{2,1}$ ($p\equiv 2r$, $(2p,2p+r,3p)$): $r=1 \Rightarrow p=3k+2$ ($k\ge 2$), giving $H_{11,k}$; $r=2, 2\nmid p \Rightarrow p=6k+1$ ($k\ge 1$), giving $H_{8,k}$.
+\item $L_{2,2}$ ($p\equiv r$, $(2p-r,2p,3p)$): $r=1 \Rightarrow p=3k+1$ ($k\ge 2$), giving $H_{2,k}$; $r=2, 2\nmid p \Rightarrow p=6k+5$ ($k\ge 1$), giving $H_{15,k}$.
+\item $L_{2,3}$ ($p\equiv r$, $(2p-r,3p-r,3p)$): $r=1 \Rightarrow p=3k+1$ ($k\ge 2$), giving $H_{3,k}$; $r=2, 2\nmid p \Rightarrow p=6k+5$ ($k\ge 1$), giving $H_{16,k}$.
+\item $L_{2,4}$ ($3\mid p$, $(p+r,2p-r,2p)$): $r=1 \Rightarrow p=3k$ ($k\ge 4$), giving $H_{6,k}$; $r=2, 2\nmid p \Rightarrow p=6k+3$ ($k\ge 2$), giving $H_{14,k}$.
+\item $L_{2,5}$ ($p\equiv 2r$, $(p,2p-3r,2p-r)$): $r=1 \Rightarrow p=3k+2$ ($k\ge 4$), giving $H_{9,k}$; $r=2, 2\nmid p \Rightarrow p=6k+1$ ($k\ge 2$), giving $H_{5,k}$.
+\end{itemize}
+This yields $568$ exact triples in the range $12 \le a \le 200$, matching the set of $H_{1,k}$ through $H_{16,k}$ members identically. Moreover, the map from family labels to coprime triples with $a \ge 12$ is globally injective: on any single line, $r$ is recovered uniquely from the generators ($r = b - a$ on $L_{0,3}, L_{1,1}, L_{2,1}, L_{2,2}$; $r = c - b$ on $L_{1,2}, L_{2,3}, L_{2,4}$; and $2r = c - b$ on $L_{2,5}$), separating $r=1$ from $r=2$, and within each family $a$ is strictly increasing in $k$; across any two distinct lines among the eight, computing the cross product of their homogeneous normal vectors shows that every primitive intersection ray satisfying $0 < a_0 < b_0 < c_0 < 2a_0$ has $a_0 \le 8$ (the largest is $L_{2,3} \cap L_{2,5} = \mathbb{R}_{>0}(8, 13, 15)$, and $L_{2,3} \cap L_{2,4} = \mathbb{R}_{>0}(7, 11, 12)$). Since $\gcd(a, b, c) = 1$ and $a \ge 12$, no two distinct families can share a triple. This completes the proof of Theorem~\ref{thm:main}(1).
+
+\begin{table}[ht]
+\centering
+\caption{Exact bijection between $r \in \{1, 2\}$ on the eight surviving lines ($a \ge 12$) and Ugolini's $16$ families $H_{1,k}$ through $H_{16,k}$~\cite{ugolini2016}.}\label{tab:families}
+\small
+\begin{tabular}{@{}llllll@{}}
+\toprule
+Family & Line & $r$ & Generators $\{a, b, c\}$ & Bound for $a \ge 12$ & Smallest triple ($a \ge 12$) \\
+\midrule
+$H_{1,k}$ & $L_{0,3}$ & $1$ & $\{3k, 3k+1, 6k-1\}$ & $k \ge 4$ & $\{12, 13, 23\}$ \\
+$H_{2,k}$ & $L_{2,2}$ & $1$ & $\{6k+1, 6k+2, 9k+3\}$ & $k \ge 2$ & $\{13, 14, 21\}$ \\
+$H_{3,k}$ & $L_{2,3}$ & $1$ & $\{6k+1, 9k+2, 9k+3\}$ & $k \ge 2$ & $\{13, 20, 21\}$ \\
+$H_{4,k}$ & $L_{1,1}$ & $2$ & $\{6k+1, 6k+3, 6k+5\}$ & $k \ge 2$ & $\{13, 15, 17\}$ \\
+$H_{5,k}$ & $L_{2,5}$ & $2$ & $\{6k+1, 12k-4, 12k\}$ & $k \ge 2$ & $\{13, 20, 24\}$ \\
+$H_{6,k}$ & $L_{2,4}$ & $1$ & $\{3k+1, 6k-1, 6k\}$ & $k \ge 4$ & $\{13, 23, 24\}$ \\
+$H_{7,k}$ & $L_{1,1}$ & $1$ & $\{3k+2, 3k+3, 3k+4\}$ & $k \ge 4$ & $\{14, 15, 16\}$ \\
+$H_{8,k}$ & $L_{2,1}$ & $2$ & $\{12k+2, 12k+4, 18k+3\}$ & $k \ge 1$ & $\{14, 16, 21\}$ \\
+$H_{9,k}$ & $L_{2,5}$ & $1$ & $\{3k+2, 6k+1, 6k+3\}$ & $k \ge 4$ & $\{14, 25, 27\}$ \\
+$H_{10,k}$ & $L_{0,3}$ & $2$ & $\{6k+3, 6k+5, 12k+4\}$ & $k \ge 2$ & $\{15, 17, 28\}$ \\
+$H_{11,k}$ & $L_{2,1}$ & $1$ & $\{6k+4, 6k+5, 9k+6\}$ & $k \ge 2$ & $\{16, 17, 24\}$ \\
+$H_{12,k}$ & $L_{1,2}$ & $2$ & $\{12k+4, 18k+3, 18k+5\}$ & $k \ge 1$ & $\{16, 21, 23\}$ \\
+$H_{13,k}$ & $L_{1,2}$ & $1$ & $\{6k+5, 9k+6, 9k+7\}$ & $k \ge 2$ & $\{17, 24, 25\}$ \\
+$H_{14,k}$ & $L_{2,4}$ & $2$ & $\{6k+5, 12k+4, 12k+6\}$ & $k \ge 2$ & $\{17, 28, 30\}$ \\
+$H_{15,k}$ & $L_{2,2}$ & $2$ & $\{12k+8, 12k+10, 18k+15\}$ & $k \ge 1$ & $\{20, 22, 33\}$ \\
+$H_{16,k}$ & $L_{2,3}$ & $2$ & $\{12k+8, 18k+13, 18k+15\}$ & $k \ge 1$ & $\{20, 31, 33\}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Finally, exact Ap\'ery enumeration over all coprime triples $(a, b, c)$ with $3 \le a \le 11$ and $a < b < c < 2a$ yields precisely the $20$ minimally $3$-generated $3$-permutation numerical semigroups in Table~\ref{tab:small}; together with $\mathbb{N} = \langle 1, 2, 3 \rangle$ ($H_{2,0}$) and $\langle 2, 3 \rangle = \langle 2, 3, 4 \rangle$ ($H_{7,0}$) established in Section~2, there are precisely $22$ examples with $a \le 11$, proving Theorem~\ref{thm:main}(2). In particular, $\langle 11, 13, 21 \rangle$ has Ap\'ery set $\operatorname{Ap}(G, 11) = (0, 34, 13, 47, 26, 60, 39, 73, 52, 42, 21)$, Frobenius number $F(G) = 73 - 11 = 62$, and exact conductor $c(G) = 63$ (both the permutation property up to $90$ and the exact conductor $62 \notin G$, $[63, 73] \subseteq G$ are verified in Lean~4.36.0 as \texttt{sporadic\_11\_13\_21\_ok} and \texttt{sporadic\_11\_13\_21\_cond}). It is the unique example outside all $16$ family formulas for all $k \ge 0$, showing that Ugolini's threshold $a \ge 12$ is sharp.
+
+\begin{table}[ht]
+\centering
+\caption{Complete list of all $20$ minimally $3$-generated $3$-permutation numerical semigroups with $3 \le a \le 11$ (together with $\mathbb{N} = \langle 1,2,3\rangle = H_{2,0}$ and $\langle 2,3\rangle = \langle 2,3,4\rangle = H_{7,0}$, these give all $22$ examples with $a \le 11$).}\label{tab:small}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+$\{a, b, c\}$ & Family label(s) & $\{a, b, c\}$ & Family label(s) \\
+\midrule
+$\{3, 4, 5\}$ & $H_{1,1}$ & $\{8, 13, 15\}$ & $H_{16,0},\; H_{9,2}$ \\
+$\{4, 5, 6\}$ & $H_{11,0},\; H_{6,1}$ & $\{9, 10, 17\}$ & $H_{1,3}$ \\
+$\{5, 6, 7\}$ & $H_{7,1},\; H_{13,0}$ & $\{9, 11, 16\}$ & $H_{10,1}$ \\
+$\{5, 7, 9\}$ & $H_{9,1}$ & $\{10, 11, 15\}$ & $H_{11,1}$ \\
+$\{6, 7, 11\}$ & $H_{1,2}$ & $\{10, 17, 18\}$ & $H_{6,3}$ \\
+$\{7, 8, 12\}$ & $H_{2,1},\; H_{5,1}$ & $\{11, 12, 13\}$ & $H_{7,3}$ \\
+$\{7, 9, 11\}$ & $H_{4,1}$ & $\mathbf{\{11, 13, 21\}}$ & \textbf{sporadic (unique)} \\
+$\{7, 11, 12\}$ & $H_{3,1},\; H_{6,2}$ & $\{11, 15, 16\}$ & $H_{13,1}$ \\
+$\{8, 9, 10\}$ & $H_{7,2}$ & $\{11, 16, 18\}$ & $H_{14,1}$ \\
+$\{8, 10, 15\}$ & $H_{15,0}$ & $\{11, 19, 21\}$ & $H_{9,3}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal Verification and Reproducibility}
+
+All computational and formal artifacts are released under the MIT license. We distinguish five independent verification layers:
+\begin{enumerate}
+\item \textbf{Pure-\texttt{Init} Lean~4.36.0 formalization (\texttt{lean/Ugolini3Perm.lean}):} Compiled with \texttt{-DwarningAsError=true}, zero Mathlib, zero \texttt{sorry}, and zero \texttt{native\_decide}. Contains $111$ kernel-checked theorems: all $44$ Stage~1 $2$D polygon leaves (\texttt{leaf\_*}), all $10$ Stage~3 single-$k$ subintervals (\texttt{s3\_*}), the $3$ gluing divisibility and parity theorems (\texttt{L01\_conductor\_div6}, \texttt{L02\_conductor\_div6}, and \texttt{sym\_parity\_trap}), all $26$ symbolic identities \texttt{pos0\_div3\_*} and all $26$ modular collision theorems \texttt{res\_coll\_*} for all $q, p, r \in \mathbb{Z}$, and the $2$ finite theorems for $\langle 11, 13, 21 \rangle$ (\texttt{sporadic\_11\_13\_21\_ok} and \texttt{sporadic\_11\_13\_21\_cond}, verifying the permutation property up to $90$ and the exact conductor $c = 63$). Every theorem uses only standard axioms inside $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$. Stage~2 tie-line partitioning, the $73$ candidate points, global polygon coverage, the analytical block/ordering inequalities, and the small-semigroup enumeration are not formalized in Lean; they are proved analytically above or verified by layer~(2)/(3).
+\item \textbf{Zero-float exact rational checker (\texttt{verify/verify\_zero\_float.py}):} Verified with AST signature $(0, 0, 0)$ (zero float literals, zero \texttt{float()} calls, zero \texttt{math.isclose} calls). Independently re-verifies all $44$ Stage~1 leaves and their binary splitting trees, all $135$ Stage~2 tie-line dispositions, all $73$ candidate $0$-dimensional points, all $10$ Stage~3 intervals, $35$ direct Ap\'ery checks on $L_{0,1}$ and $L_{0,2}$, and $1{,}456$ concrete instances across all $26$ infinite subcases.
+\item \textbf{Pytest suite (\texttt{tests/test\_ugolini.py}):} $8$ tests executed with \texttt{pytest -W error}, including exact Ap\'ery sufficiency checks on the first four members of all $16$ families and complete enumeration of all $20$ minimally $3$-generated examples ($3 \le a \le 11$).
+\item \textbf{High-precision numerical diagnostic cross-check (\texttt{verify/mpmath\_crosscheck.py}):} Using \texttt{mpmath} at $55$ decimal digits of precision, confirms that the Stage~1 leaf areas sum to $1/2$ with error $0.0$ on $(0,1)$ and $(1,2)$ and $5.10 \times 10^{-57}$ on $(1,1)$, and that all five Stage~3 interval partitions sum to exact widths with error $0.0$. This layer is strictly a numerical diagnostic cross-check, not part of the proof logic and not a proof of coverage or nonoverlap.
+\item \textbf{TeX parity checker (\texttt{verify/check\_tex\_parity.py}):} Parses tables and counts in this manuscript directly against \texttt{certs/ugolini\_cert.json} and \texttt{lean/Ugolini3Perm.lean} and verifies exact agreement.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\bibitem{ugolini2016}
+S.~Ugolini, \emph{On permutation numerical semigroups}, arXiv:1609.01133v2 [math.NT], September 2016.
+\end{thebibliography}
+
+\end{document}
